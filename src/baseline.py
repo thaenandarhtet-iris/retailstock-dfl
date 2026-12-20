@@ -67,12 +67,16 @@ def wape(actual, forecast) -> float:
     return float(100 * np.abs(actual - forecast).sum() / actual.sum())
 
 
-def summarize_baseline(decisions: pd.DataFrame) -> pd.DataFrame:
+def summarize_forecast_method(decisions: pd.DataFrame, name: str) -> pd.DataFrame:
+    """Results rows for a forecast-then-safety-stock method, with and without the safety stock.
+
+    `decisions` needs columns demand, forecast and q_p{p} for every stockout cost in STOCKOUT_GRID.
+    """
     rows = []
     forecast_wape = round(wape(decisions["demand"], decisions["forecast"]), 2)
     for p in STOCKOUT_GRID:
-        for method, q in (("prophet_safety_stock", decisions[f"q_p{p:g}"]),
-                          ("prophet_no_safety_stock", decisions["forecast"])):
+        for method, q in ((f"{name}_safety_stock", decisions[f"q_p{p:g}"]),
+                          (f"{name}_no_safety_stock", decisions["forecast"])):
             rows.append({"method": method, "stockout_cost": p, "critical_ratio": round(critical_ratio(p), 4),
                          **summarize(q, decisions["demand"], p), "forecast_wape": forecast_wape})
     return summary_frame(rows)
@@ -81,7 +85,7 @@ def summarize_baseline(decisions: pd.DataFrame) -> pd.DataFrame:
 def main():
     sales = load_sales()
     decisions = holdout_decisions(sales, load_prophet())
-    summary = summarize_baseline(decisions)
+    summary = summarize_forecast_method(decisions, "prophet")
 
     PROCESSED.mkdir(parents=True, exist_ok=True)
     RESULTS.mkdir(parents=True, exist_ok=True)

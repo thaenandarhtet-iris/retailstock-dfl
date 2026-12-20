@@ -1,0 +1,9 @@
+method,stockout_cost,critical_ratio,total_cost,service_level,units_ordered,units_left_over,units_short,decisions,forecast_wape
+two_stage_safety_stock,4.0,0.8,176511.8,0.7712,2410659.8,107458.2,17263.4,6000,4.31
+two_stage_no_safety_stock,4.0,0.8,277294.3,0.4438,2302402.5,41008.8,59071.4,6000,4.31
+two_stage_safety_stock,9.0,0.9,223430.4,0.8822,2467247.8,154447.6,7664.8,6000,4.31
+two_stage_no_safety_stock,9.0,0.9,572651.1,0.4438,2302402.5,41008.8,59071.4,6000,4.31
+two_stage_safety_stock,19.0,0.95,265892.0,0.9385,2513979.2,197133.1,3618.9,6000,4.31
+two_stage_no_safety_stock,19.0,0.95,1163364.7,0.4438,2302402.5,41008.8,59071.4,6000,4.31
+two_stage_safety_stock,49.0,0.98,311451.1,0.972,2566575.2,247417.0,1306.8,6000,4.31
+two_stage_no_safety_stock,49.0,0.98,2935505.6,0.4438,2302402.5,41008.8,59071.4,6000,4.31

@@ -28,6 +28,14 @@ This is a separate repo. retailstock-demand-forecaster is only read from (`data/
 - **Baseline result (`results/baseline_costs.csv`):** at p = 19, total cost 314,519, service 95.6%, 257,081 units left over. The weekly forecast WAPE is 5.0%. That is a weekly-total WAPE, so it does not compare with RetailStock's daily 11.6%.
 - **Files with actual sales** (`data/processed/decisions_baseline.csv`) stay local and are gitignored. M4's demo needs actual demand, so M4 must decide how to ship it (for example, the demo downloads from Kaggle, or it shows synthetic data).
 
+## Settled in M2 (Dec 20)
+- **Model:** one global MLP (2 hidden layers of 128) over 795,000 training examples, one per SKU per day, with targets ending before 2017-07-11. Inputs: 56 scaled lags, 7/28/56-day means, and embeddings for store, item, the origin's weekday and the month of each of the 7 target days. Output: 7 daily sales. MSE loss, Adam, early stopping on the 12 validation weeks. About 2.5 minutes on CPU. Two runs gave byte-identical `results/two_stage_costs.csv` on the Mac (checked before the month fix; the training code is unchanged).
+- **Scale:** each SKU's mean daily sales before 2017-07-11. Inputs and targets are divided by it.
+- **Safety stock:** same rule as Prophet. Sigma is the std of the model's daily errors over the 84 validation days.
+- **Not retrained on validation weeks:** the weights only ever see data up to 2017-07-10, while Prophet refits up to each week start. This disadvantages the PyTorch model. It goes in the README limitations.
+- **Result (p = 19):** cost 265,892 vs Prophet's 314,519 (−15.5%), service 93.9% vs 95.6%, weekly WAPE 4.3% vs 5.0%. It is cheaper at every p in the grid. Service is just under target because the forecasts run 0.8% low.
+- **Holdout caveat (must be in the README):** the first version gave the model only the month of the order day. Weekly holdout errors showed it failing on the two weeks that cross into a new month (Oct 31 and Nov 28). The fix (the month of each of the 7 days) is principled, because the calendar is known in advance, but it was **found by looking at holdout errors**. The pre-fix result (cost 401,966, WAPE 5.7%) is recorded here for honesty. From now on, model changes are judged on validation weeks only.
+
 ## Open risks
 - First PyTorch project, with a Hive interview landing in some week. The Jan 3 cut rule in decision 5 is the safety valve.
 - Python version: the venv uses Python 3.13 (torch 2.16 installed cleanly on Dec 20). CI should pin 3.13 too.
