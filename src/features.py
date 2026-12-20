@@ -17,6 +17,7 @@ import pandas as pd
 import torch
 
 from src.config import HORIZON, VAL_START
+from src.windows import week_starts
 
 N_LAGS = 56
 ROLLING = (7, 28, 56)
@@ -115,4 +116,22 @@ def build_examples(matrix: SalesMatrix, origins: pd.DatetimeIndex, scale: np.nda
         target=torch.from_numpy(np.ascontiguousarray(target, dtype=np.float32)),
         scale=torch.from_numpy(np.repeat(scale, n_orig)),
         keys=keys,
+    )
+
+
+@dataclass
+class Splits:
+    train: Examples
+    val: Examples
+    holdout: Examples
+
+
+def prepare(sales: pd.DataFrame) -> Splits:
+    """Training examples (every day before validation), plus the 12 validation and 12 holdout week starts."""
+    matrix = sales_matrix(sales)
+    scale = sku_scale(matrix)
+    return Splits(
+        train=build_examples(matrix, training_origins(matrix), scale),
+        val=build_examples(matrix, week_starts("val"), scale),
+        holdout=build_examples(matrix, week_starts("holdout"), scale),
     )
