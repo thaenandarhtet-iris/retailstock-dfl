@@ -16,3 +16,7 @@ data/raw/
 
 # macOS
 .DS_Store
+
+# Derived files that contain actual sales stay local; Prophet forecasts alone are committed
+data/processed/*
+!data/processed/prophet_daily.csv
