@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Kaggle data is not redistributable (see README)
+data/raw/
+
+# Saved model weights from notebooks
+*.pt
+
+# macOS
+.DS_Store
