@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from src.baseline import (PROPHET_DAILY, daily_error_std, holdout_decisions, load_prophet, safety_stock_order,
-                          summarize_baseline)
+                          summarize_forecast_method)
 from src.config import HOLDOUT_START, STOCKOUT_GRID
 from src.windows import all_origins, week_days
 
@@ -51,7 +51,7 @@ def test_decisions_shape(synthetic_sales, synthetic_prophet):
 
 def test_safety_stock_hits_roughly_the_target(synthetic_sales, synthetic_prophet):
     """With a perfect mean forecast and Poisson noise, the 95% rule should land near 95% service."""
-    summary = summarize_baseline(holdout_decisions(synthetic_sales, synthetic_prophet))
+    summary = summarize_forecast_method(holdout_decisions(synthetic_sales, synthetic_prophet), "prophet")
     row = summary[(summary.method == "prophet_safety_stock") & (summary.stockout_cost == 19)].iloc[0]
     assert row.service_level >= 0.85
 
