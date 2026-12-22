@@ -52,6 +52,12 @@ This is a separate repo. retailstock-demand-forecaster is only read from (`data/
 - **Likely reasons (to test on validation only, not the holdout):** (1) the two-stage model learns from 7 daily targets per example, while the cost model sees one weekly total; (2) the pinball gradient is only ever −h or +p, so training is noisier and early stopping fired around epoch 10; (3) with independent weeks and well-calibrated errors, forecast + z·σ is already close to the best order, so there is little left for end-to-end training to gain. That is a known result in the decision-focused learning literature for unconstrained newsvendor problems, and it is the reason the constrained stretch (store budget, cvxpylayers) is the more interesting test.
 - **Resume line:** the brief's "decision-focused cut cost X%" claim holds against Prophet (−13.3% at p = 19), but the honest headline is that a global PyTorch model cut cost 15.5%, and training on the decision did not beat predict-then-optimize here.
 
+## Settled in M4 (Dec 20)
+- **Demo data (Iris's call):** the public Space ships only the 6,000 weekly holdout totals plus each method's orders (`demo/data/decisions.csv`, 540 KB), credits Kaggle, and states that the raw daily data is not included. `python -m src.export_demo` regenerates it from the local decision files.
+- **App:** Gradio (`demo/app.py`), self-contained, reading precomputed orders only (no model or torch on the Space, so it starts fast). It shows a store and item picker, a stockout cost radio (4, 9, 19, 49: the only values with trained cost models), orders vs demand, running cost, a per-product table and the 500-product totals. A test checks that the demo's own cost sums reproduce `results/sensitivity.csv`.
+- **Deployment:** Iris creates the Space and uploads `demo/` by following `docs/DEPLOY_SPACE.md`. The GitHub link in the app assumes the repo will be `thaenandarhtet-iris/retailstock-dfl`.
+- Gradio is only in `demo/requirements.txt`. The demo tests skip when it is not installed, so CI can stay light.
+
 ## Open risks
 - First PyTorch project, with a Hive interview landing in some week. The Jan 3 cut rule in decision 5 is the safety valve.
 - Python version: the venv uses Python 3.13 (torch 2.16 installed cleanly on Dec 20). CI should pin 3.13 too.
