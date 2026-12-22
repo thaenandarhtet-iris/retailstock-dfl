@@ -36,6 +36,22 @@ This is a separate repo. retailstock-demand-forecaster is only read from (`data/
 - **Result (p = 19):** cost 265,892 vs Prophet's 314,519 (−15.5%), service 93.9% vs 95.6%, weekly WAPE 4.3% vs 5.0%. It is cheaper at every p in the grid. Service is just under target because the forecasts run 0.8% low.
 - **Holdout caveat (must be in the README):** the first version gave the model only the month of the order day. Weekly holdout errors showed it failing on the two weeks that cross into a new month (Oct 31 and Nov 28). The fix (the month of each of the 7 days) is principled, because the calendar is known in advance, but it was **found by looking at holdout errors**. The pre-fix result (cost 401,966, WAPE 5.7%) is recorded here for honesty. From now on, model changes are judged on validation weeks only.
 
+## Settled in M3 (Dec 20)
+- **Model:** the same MLP and inputs as M2, with one output, q, trained on the newsvendor cost in real units (scaled cost × SKU scale, so SKUs count by their real cost). One model per p in {4, 9, 19, 49}, each early-stopped on validation cost. About 10 minutes for all four. The architecture is unchanged from M2: no tuning was done on the holdout.
+- **Tables:** `python -m src.results` writes `results/summary.csv` (every method × every p, with % vs Prophet) and `results/sensitivity.csv`. A test checks that summary.csv regenerates byte for byte from the per-method files.
+- **Result: decision-focused beats Prophet but loses to the two-stage model at every p.**
+
+  | p | Prophet + SS | Two-stage + SS | Decision-focused |
+  |---|---|---|---|
+  | 4 | 208,722 | 176,512 (−15.4%) | 182,271 (−12.7%) |
+  | 9 | 265,105 | 223,430 (−15.7%) | 234,000 (−11.7%) |
+  | 19 | 314,519 | 265,892 (−15.5%) | 272,814 (−13.3%) |
+  | 49 | 373,703 | 311,451 (−16.7%) | 314,578 (−15.8%) |
+
+  The gap to two-stage narrows as p rises (+3.3% at p = 4, +1.0% at p = 49). Decision-focused service at p = 19 is 92.3%, below the 95% the cost implies.
+- **Likely reasons (to test on validation only, not the holdout):** (1) the two-stage model learns from 7 daily targets per example, while the cost model sees one weekly total; (2) the pinball gradient is only ever −h or +p, so training is noisier and early stopping fired around epoch 10; (3) with independent weeks and well-calibrated errors, forecast + z·σ is already close to the best order, so there is little left for end-to-end training to gain. That is a known result in the decision-focused learning literature for unconstrained newsvendor problems, and it is the reason the constrained stretch (store budget, cvxpylayers) is the more interesting test.
+- **Resume line:** the brief's "decision-focused cut cost X%" claim holds against Prophet (−13.3% at p = 19), but the honest headline is that a global PyTorch model cut cost 15.5%, and training on the decision did not beat predict-then-optimize here.
+
 ## Open risks
 - First PyTorch project, with a Hive interview landing in some week. The Jan 3 cut rule in decision 5 is the safety valve.
 - Python version: the venv uses Python 3.13 (torch 2.16 installed cleanly on Dec 20). CI should pin 3.13 too.

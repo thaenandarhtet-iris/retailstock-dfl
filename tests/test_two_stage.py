@@ -3,7 +3,8 @@ import pandas as pd
 import pytest
 
 from src.config import STOCKOUT_GRID
-from src.two_stage import decisions, fit, prepare
+from src.features import prepare
+from src.two_stage import decisions, fit
 
 FAST = {"max_epochs": 3, "patience": 2, "batch_size": 256, "verbose": False}
 

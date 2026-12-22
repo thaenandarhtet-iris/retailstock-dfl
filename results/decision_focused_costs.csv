@@ -1,0 +1,5 @@
+method,stockout_cost,critical_ratio,total_cost,service_level,units_ordered,units_left_over,units_short,decisions,forecast_wape
+decision_focused,4.0,0.8,182271.3,0.7505,2405228.0,104264.6,19501.7,6000,
+decision_focused,9.0,0.9,234000.2,0.8523,2453214.8,142874.8,10125.0,6000,
+decision_focused,19.0,0.95,272814.4,0.9232,2499419.8,183647.8,4693.0,6000,
+decision_focused,49.0,0.98,314578.0,0.971,2562527.8,243513.1,1450.3,6000,

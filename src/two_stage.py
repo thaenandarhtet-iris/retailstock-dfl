@@ -12,8 +12,6 @@ validation weeks. At each holdout week its inputs are the 56 days before that we
 Usage:
     python -m src.two_stage
 """
-from dataclasses import dataclass
-
 import numpy as np
 import pandas as pd
 import torch
@@ -22,28 +20,10 @@ from torch import nn
 from src.baseline import safety_stock_order, summarize_forecast_method
 from src.config import PROCESSED, RESULTS, ROOT, SEED, STOCKOUT_GRID
 from src.data import load_sales
-from src.features import Examples, build_examples, sales_matrix, sku_scale, training_origins
+from src.features import Examples, Splits, prepare
 from src.model import make_model, predict, train
-from src.windows import week_starts
 
 MODEL_PATH = ROOT / "models" / "two_stage.pt"
-
-
-@dataclass
-class Splits:
-    train: Examples
-    val: Examples
-    holdout: Examples
-
-
-def prepare(sales: pd.DataFrame) -> Splits:
-    matrix = sales_matrix(sales)
-    scale = sku_scale(matrix)
-    return Splits(
-        train=build_examples(matrix, training_origins(matrix), scale),
-        val=build_examples(matrix, week_starts("val"), scale),
-        holdout=build_examples(matrix, week_starts("holdout"), scale),
-    )
 
 
 def mse_loss(output: torch.Tensor, target: torch.Tensor, scale: torch.Tensor) -> torch.Tensor:
