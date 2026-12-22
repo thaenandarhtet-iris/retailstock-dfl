@@ -1,0 +1,9 @@
+method,stockout_cost,critical_ratio,total_cost,service_level,units_ordered,units_left_over,units_short,decisions,forecast_wape
+prophet_safety_stock,4.0,0.8,208722.1,0.8492,2466469.6,158548.1,12543.5,6000,5.05
+prophet_no_safety_stock,4.0,0.8,243511.1,0.5977,2353252.3,74932.1,42144.8,6000,5.05
+prophet_safety_stock,9.0,0.9,265104.6,0.9225,2525650.2,211177.2,5991.9,6000,5.05
+prophet_no_safety_stock,9.0,0.9,454234.9,0.5977,2353252.3,74932.1,42144.8,6000,5.05
+prophet_safety_stock,19.0,0.95,314518.6,0.9563,2574522.6,257080.7,3023.0,6000,5.05
+prophet_no_safety_stock,19.0,0.95,875682.5,0.5977,2353252.3,74932.1,42144.8,6000,5.05
+prophet_safety_stock,49.0,0.98,373702.6,0.9782,2629528.4,310356.2,1292.8,6000,5.05
+prophet_no_safety_stock,49.0,0.98,2140025.4,0.5977,2353252.3,74932.1,42144.8,6000,5.05

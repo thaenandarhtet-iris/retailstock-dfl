@@ -20,10 +20,13 @@ This is a separate repo. retailstock-demand-forecaster is only read from (`data/
 | 7 | CI data | Tests generate a small synthetic sales file (for example 2 stores x 3 items x 3 years). `train.csv` is never committed. |
 | 8 | Leftover stock | Weeks are independent: leftovers pay holding cost and are not carried over. Stated in README limitations. This keeps the newsvendor = pinball-loss equivalence exact. |
 
-## Still to pin down (in M1)
-- **Safety-stock sigma under rolling origin:** take it from each method's errors on a validation slice at the end of training (for example the last 12 weeks before Oct 3), not from the holdout.
-- **Validation slice for early stopping:** the same last 12 pre-holdout weeks. This needs Prophet refits there too, or Prophet's sigma comes from a smaller backtest. Decide in M1 and write it down.
-- **Prophet runtime:** 6,000 fits plus validation fits. Time 10 SKUs first, then run the rest with joblib.
+## Settled in M1 (Dec 20)
+- **Validation slice:** the 12 weeks 2017-07-11 to 2017-10-02. It is used for safety-stock sigma and, from M2 on, for early stopping. It never overlaps the holdout.
+- **Prophet:** refit at all 24 week starts (12 validation + 12 holdout) per SKU, 12,000 fits, about 6 minutes on 10 cores. The output is `data/processed/prophet_daily.csv` (forecasts only, no actual sales). It is committed, so `python -m src.baseline` reruns without Prophet installed.
+- **Safety stock:** sigma = std of Prophet's daily errors over the 84 validation days per SKU; q = 7-day forecast + z·sigma·√7, with z = Φ⁻¹(p/(p+h)). This is RetailStock's formula. It assumes the daily errors are independent; that goes in the README limitations.
+- **Leakage tests:** these are perturbation tests. Changing every holdout sale must change neither sigma nor any order quantity.
+- **Baseline result (`results/baseline_costs.csv`):** at p = 19, total cost 314,519, service 95.6%, 257,081 units left over. The weekly forecast WAPE is 5.0%. That is a weekly-total WAPE, so it does not compare with RetailStock's daily 11.6%.
+- **Files with actual sales** (`data/processed/decisions_baseline.csv`) stay local and are gitignored. M4's demo needs actual demand, so M4 must decide how to ship it (for example, the demo downloads from Kaggle, or it shows synthetic data).
 
 ## Open risks
 - First PyTorch project, with a Hive interview landing in some week. The Jan 3 cut rule in decision 5 is the safety valve.
