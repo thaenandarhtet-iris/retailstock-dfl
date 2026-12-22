@@ -1,0 +1,5 @@
+stockout_cost,critical_ratio,prophet_cost,prophet_service,two_stage_cost,two_stage_service,decision_focused_cost,decision_focused_service,two_stage_vs_prophet_pct,decision_focused_vs_prophet_pct
+4.0,0.8,208722.1,0.8492,176511.8,0.7712,182271.3,0.7505,-15.4,-12.7
+9.0,0.9,265104.6,0.9225,223430.4,0.8822,234000.2,0.8523,-15.7,-11.7
+19.0,0.95,314518.6,0.9563,265892.0,0.9385,272814.4,0.9232,-15.5,-13.3
+49.0,0.98,373702.6,0.9782,311451.1,0.972,314578.0,0.971,-16.7,-15.8

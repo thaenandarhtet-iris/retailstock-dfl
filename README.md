@@ -3,6 +3,7 @@
 [![tests](https://github.com/thaenandarhtet-iris/retailstock-dfl/actions/workflows/tests.yml/badge.svg)](https://github.com/thaenandarhtet-iris/retailstock-dfl/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![PyTorch](https://img.shields.io/badge/PyTorch-CPU-ee4c2c.svg)](https://pytorch.org)
+[![Live demo](https://img.shields.io/badge/demo-Hugging%20Face-ffcc4d.svg)](https://huggingface.co/spaces/iris-htet/retailstock-dfl)
 
 Each week, a store has to decide how much of each product to stock for the next 7 days. Too little loses sales; too
 much ties up cash. This project scores three ways of making that decision on 500 products (10 stores × 50 items)
@@ -13,8 +14,8 @@ network trained **end to end on the inventory cost** (decision-focused learning)
 Every method is charged the same cost, sees only sales from before each week, and is scored on the same 6,000
 product-weeks.
 
-**Live demo:** an interactive Hugging Face Space (pick a store, an item and a stockout cost). Link added once
-deployed; see [docs/DEPLOY_SPACE.md](docs/DEPLOY_SPACE.md).
+**Live demo:** [huggingface.co/spaces/iris-htet/retailstock-dfl](https://huggingface.co/spaces/iris-htet/retailstock-dfl).
+Pick a store, an item and a stockout cost, and compare each method's weekly orders with actual demand.
 
 ## Results
 
@@ -122,7 +123,7 @@ into `data/raw/` (or keep a RetailStock checkout next to this repo; it is found 
 ```bash
 make results     # baseline, both PyTorch methods, results tables, README tables, demo data (about 15 minutes)
 make test        # pytest
-make demo        # the Gradio app at http://localhost:7860 (pip install -r demo/requirements.txt first)
+make demo        # the Gradio version of the demo at http://localhost:7860 (pip install -r demo/requirements.txt first)
 ```
 
 The Prophet forecasts are committed in `data/processed/prophet_daily.csv`, so `make results` does not need Prophet.
@@ -148,9 +149,10 @@ src/
   decision_focused.py  method 3: PyTorch trained on the cost
   results.py           results/summary.csv and results/sensitivity.csv
   readme_tables.py     README tables from results/
-  export_demo.py       demo/data/ from the decision files
+  export_demo.py       demo/data/ and space/data/ from the decision files
 scripts/prophet_weekly.py   rolling Prophet refits (RetailStock's environment)
-demo/                  the Hugging Face Space (Gradio)
+space/                 the live demo: a static page published as a Hugging Face Space
+demo/                  the same demo as a Gradio app, for running locally
 notebooks/             00_pytorch_basics.ipynb
 results/               every number in this README
 tests/                 pytest, on a synthetic dataset

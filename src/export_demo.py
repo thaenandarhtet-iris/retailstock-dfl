@@ -1,5 +1,5 @@
 """
-Write the data the Hugging Face demo reads, into demo/data/.
+Write the data the demos read, into demo/data/ (local Gradio app) and space/data/ (the static Hugging Face Space).
 
     decisions.csv    one row per SKU-week: actual weekly demand and each method's order at each stockout cost
     sensitivity.csv  a copy of results/sensitivity.csv (all-500-SKU totals)
@@ -16,6 +16,7 @@ import pandas as pd
 from src.config import PROCESSED, RESULTS, ROOT, STOCKOUT_GRID
 
 DEMO_DATA = ROOT / "demo" / "data"
+SPACE_DATA = ROOT / "space" / "data"
 SOURCES = {
     "prophet": "decisions_baseline.csv",
     "two_stage": "decisions_two_stage.csv",
@@ -46,10 +47,11 @@ def combine(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
 def main():
     frames = {m: pd.read_csv(PROCESSED / f) for m, f in SOURCES.items()}
     demo = combine(frames)
-    DEMO_DATA.mkdir(parents=True, exist_ok=True)
-    demo.to_csv(DEMO_DATA / "decisions.csv", index=False)
-    shutil.copyfile(RESULTS / "sensitivity.csv", DEMO_DATA / "sensitivity.csv")
-    print(f"wrote {len(demo)} SKU-weeks to {(DEMO_DATA / 'decisions.csv').relative_to(ROOT)}")
+    for folder in (DEMO_DATA, SPACE_DATA):
+        folder.mkdir(parents=True, exist_ok=True)
+        demo.to_csv(folder / "decisions.csv", index=False)
+        shutil.copyfile(RESULTS / "sensitivity.csv", folder / "sensitivity.csv")
+        print(f"wrote {len(demo)} SKU-weeks to {(folder / 'decisions.csv').relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

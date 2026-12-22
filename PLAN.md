@@ -55,7 +55,7 @@ This is a separate repo. retailstock-demand-forecaster is only read from (`data/
 ## Settled in M4 (Dec 20)
 - **Demo data (Iris's call):** the public Space ships only the 6,000 weekly holdout totals plus each method's orders (`demo/data/decisions.csv`, 540 KB), credits Kaggle, and states that the raw daily data is not included. `python -m src.export_demo` regenerates it from the local decision files.
 - **App:** Gradio (`demo/app.py`), self-contained, reading precomputed orders only (no model or torch on the Space, so it starts fast). It shows a store and item picker, a stockout cost radio (4, 9, 19, 49: the only values with trained cost models), orders vs demand, running cost, a per-product table and the 500-product totals. A test checks that the demo's own cost sums reproduce `results/sensitivity.csv`.
-- **Deployment:** Iris creates the Space and uploads `demo/` by following `docs/DEPLOY_SPACE.md`. The GitHub link in the app assumes the repo will be `thaenandarhtet-iris/retailstock-dfl`.
+- **Deployment (Dec 22):** Hugging Face now requires PRO to host Gradio apps on CPU, so the live demo is a free **static** Space, `space/index.html` with Chart.js, reading the same CSVs: https://huggingface.co/spaces/iris-htet/retailstock-dfl. Its numbers were checked against the Gradio app. The Gradio app in `demo/` stays for local use. A test checks that both read identical data.
 - Gradio is only in `demo/requirements.txt`. The demo tests skip when it is not installed, so CI can stay light.
 
 ## Settled in M5 (Dec 20)

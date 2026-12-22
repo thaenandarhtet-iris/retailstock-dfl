@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly stocking decisions</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --ink: #1d2433; --muted: #5b6475; --line: #e3e6ec; --bg: #f7f8fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 26px; margin: 0 0 10px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  p, li { color: var(--muted); }
+  b { color: var(--ink); }
+  a { color: #1f6feb; }
+  .controls { display: flex; flex-wrap: wrap; gap: 18px; align-items: end; background: #fff;
+              border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 20px 0 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; min-width: 90px; }
+  .costs { display: flex; gap: 6px; }
+  .costs button { font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px;
+                  background: #fff; cursor: pointer; }
+  .costs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .card h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  .chart { position: relative; height: 300px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .best { font-weight: 700; }
+  footer { font-size: 13px; color: var(--muted); margin-top: 24px; }
+  #error { color: #b42318; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How much stock should a store order each week?</h1>
+  <p>Three methods choose a weekly order for each of 500 store-item products, and each is charged for its mistakes:
+    <b>1 per unit left over</b> at the end of the week and the <b>stockout cost</b> for every unit a customer wanted
+    but could not buy. Higher stockout costs push every method to hold more.</p>
+  <ul>
+    <li><b>Prophet + safety stock</b>: a classic forecast plus a buffer sized from past forecast errors.</li>
+    <li><b>PyTorch forecast + safety stock</b>: one neural network for all 500 products, same buffer rule.</li>
+    <li><b>PyTorch trained on cost</b>: the same network, trained directly on the cost above, so it outputs the order itself.</li>
+  </ul>
+  <p>Holdout: 12 weeks, Oct 3 to Dec 25, 2017. Each order only uses sales from before its week.
+    Code and method: <a href="https://github.com/thaenandarhtet-iris/retailstock-dfl">github.com/thaenandarhtet-iris/retailstock-dfl</a></p>
+
+  <div class="controls">
+    <div><label for="store">Store</label><select id="store"></select></div>
+    <div><label for="item">Item</label><select id="item"></select></div>
+    <div><label>Stockout cost per unit short (holding cost = 1)</label><div class="costs" id="costs"></div></div>
+  </div>
+  <p id="error"></p>
+
+  <div class="card"><h3 id="orders-title">Weekly order vs demand</h3><div class="chart"><canvas id="orders"></canvas></div></div>
+  <div class="card"><h3>Running cost: 1 per leftover unit, stockout cost per unit short</h3><div class="chart"><canvas id="running"></canvas></div></div>
+  <div class="card"><h3>This product, 12 weeks</h3><table id="sku-table"></table></div>
+
+  <h2>All 500 products at this stockout cost</h2>
+  <div class="card"><table id="overall-table"></table></div>
+
+  <footer>Data: weekly totals derived from Kaggle's
+    <a href="https://www.kaggle.com/competitions/demand-forecasting-kernels-only">Store Item Demand Forecasting Challenge</a>.
+    The raw daily data is not included. Costs assume each week stands alone (leftovers do not carry over).</footer>
+</main>
+
+<script>
+const HOLDING_COST = 1;
+const STOCKOUT_COSTS = [4, 9, 19, 49];
+const METHODS = [
+  { key: "prophet", label: "Prophet + safety stock", color: "#7f8c9a" },
+  { key: "two_stage", label: "PyTorch forecast + safety stock", color: "#e07b39" },
+  { key: "decision_focused", label: "PyTorch trained on cost", color: "#2a9d8f" },
+];
+const state = { store: 1, item: 1, p: 19 };
+let rows = [], sensitivity = [], ordersChart, runningChart;
+
+function parseCsv(text) {
+  const [header, ...lines] = text.trim().split(/\r?\n/);
+  const cols = header.split(",");
+  return lines.map(line => {
+    const values = line.split(",");
+    return Object.fromEntries(cols.map((c, i) => [c, c === "week_start" ? values[i] : Number(values[i])]));
+  });
+}
+
+const cost = (q, d, p) => HOLDING_COST * Math.max(q - d, 0) + p * Math.max(d - q, 0);
+const fmt = (x, digits = 0) => x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+function lineChart(canvas, yLabel) {
+  return new Chart(canvas, {
+    type: "line",
+    data: { labels: [], datasets: [] },
+    options: {
+      maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+      scales: { y: { title: { display: true, text: yLabel } } },
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+    },
+  });
+}
+
+function render() {
+  const sku = rows.filter(r => r.store === state.store && r.item === state.item);
+  const labels = sku.map(r => r.week_start.slice(5));
+  const demand = sku.map(r => r.demand);
+  const p = state.p;
+
+  document.getElementById("orders-title").textContent =
+    `Store ${state.store}, item ${state.item}: weekly order vs demand (stockout cost ${p})`;
+  ordersChart.data.labels = labels;
+  ordersChart.data.datasets = [
+    { label: "Actual demand", data: demand, borderColor: "#111", backgroundColor: "#111", borderWidth: 2.5, pointRadius: 3 },
+    ...METHODS.map(m => ({ label: m.label, data: sku.map(r => r[`${m.key}_p${p}`]),
+                           borderColor: m.color, backgroundColor: m.color, borderWidth: 1.8, pointRadius: 2 })),
+  ];
+  ordersChart.update();
+
+  const stats = METHODS.map(m => {
+    const q = sku.map(r => r[`${m.key}_p${p}`]);
+    const weekly = q.map((qi, i) => cost(qi, demand[i], p));
+    let run = 0;
+    return {
+      ...m,
+      running: weekly.map(c => (run += c)),
+      total: weekly.reduce((a, b) => a + b, 0),
+      stocked: q.filter((qi, i) => demand[i] <= qi).length,
+      left: q.reduce((a, qi, i) => a + Math.max(qi - demand[i], 0), 0),
+      short: q.reduce((a, qi, i) => a + Math.max(demand[i] - qi, 0), 0),
+    };
+  });
+  runningChart.data.labels = labels;
+  runningChart.data.datasets = stats.map(s => ({ label: s.label, data: s.running, borderColor: s.color,
+                                                 backgroundColor: s.color, borderWidth: 2, pointRadius: 0 }));
+  runningChart.update();
+
+  const best = Math.min(...stats.map(s => s.total));
+  document.getElementById("sku-table").innerHTML =
+    "<tr><th>Method</th><th>Total cost</th><th>Weeks fully stocked</th><th>Units left over</th><th>Units short</th></tr>" +
+    stats.map(s => `<tr><td><span class="swatch" style="background:${s.color}"></span>${s.label}</td>
+      <td class="${s.total === best ? "best" : ""}">${fmt(s.total, 1)}</td><td>${s.stocked} of ${demand.length}</td>
+      <td>${fmt(s.left, 1)}</td><td>${fmt(s.short, 1)}</td></tr>`).join("");
+
+  const row = sensitivity.find(r => r.stockout_cost === p);
+  const totals = METHODS.map(m => row[`${m.key}_cost`]);
+  const bestAll = Math.min(...totals);
+  document.getElementById("overall-table").innerHTML =
+    "<tr><th>Method</th><th>Total cost, 500 products</th><th>vs Prophet</th><th>Service level</th></tr>" +
+    METHODS.map(m => {
+      const change = m.key === "prophet" ? "baseline" :
+        `${row[`${m.key}_vs_prophet_pct`] > 0 ? "+" : ""}${row[`${m.key}_vs_prophet_pct`].toFixed(1)}%`;
+      return `<tr><td><span class="swatch" style="background:${m.color}"></span>${m.label}</td>
+        <td class="${row[`${m.key}_cost`] === bestAll ? "best" : ""}">${fmt(row[`${m.key}_cost`])}</td>
+        <td>${change}</td><td>${(100 * row[`${m.key}_service`]).toFixed(1)}%</td></tr>`;
+    }).join("");
+}
+
+function setup() {
+  const store = document.getElementById("store"), item = document.getElementById("item");
+  for (let s = 1; s <= 10; s++) store.add(new Option(s, s));
+  for (let i = 1; i <= 50; i++) item.add(new Option(i, i));
+  store.onchange = () => { state.store = Number(store.value); render(); };
+  item.onchange = () => { state.item = Number(item.value); render(); };
+  const costs = document.getElementById("costs");
+  STOCKOUT_COSTS.forEach(p => {
+    const b = document.createElement("button");
+    b.textContent = p;
+    b.className = p === state.p ? "on" : "";
+    b.onclick = () => {
+      state.p = p;
+      [...costs.children].forEach(c => c.classList.toggle("on", Number(c.textContent) === p));
+      render();
+    };
+    costs.appendChild(b);
+  });
+  ordersChart = lineChart(document.getElementById("orders"), "units for the week");
+  runningChart = lineChart(document.getElementById("running"), "running cost");
+}
+
+Promise.all(["data/decisions.csv", "data/sensitivity.csv"].map(u => fetch(u).then(r => {
+  if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`);
+  return r.text();
+}))).then(([d, s]) => {
+  rows = parseCsv(d);
+  sensitivity = parseCsv(s);
+  setup();
+  render();
+}).catch(err => { document.getElementById("error").textContent = `Could not load the data (${err.message}).`; });
+</script>
+</body>
+</html>
