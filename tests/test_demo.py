@@ -7,7 +7,7 @@ import pytest
 
 from src.config import ROOT, STOCKOUT_GRID
 from src.costs import newsvendor_cost
-from src.export_demo import DEMO_DATA, combine
+from src.export_demo import DEMO_DATA, SPACE_DATA, combine
 
 
 def _decisions(demand_shift=0):
@@ -58,3 +58,9 @@ def test_demo_data_adds_up_to_the_results_table(app):
 def test_sku_view_returns_three_rows(app):
     _, _, table = app.sku_view(3, 12, 19)
     assert len(table) == 3
+
+
+@pytest.mark.skipif(not (SPACE_DATA / "decisions.csv").exists(), reason="demo data not exported")
+def test_static_space_reads_the_same_data_as_the_gradio_app():
+    for name in ("decisions.csv", "sensitivity.csv"):
+        assert (SPACE_DATA / name).read_bytes() == (DEMO_DATA / name).read_bytes()

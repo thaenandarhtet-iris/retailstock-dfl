@@ -1,47 +1,23 @@
 # Deploying the demo to Hugging Face Spaces
 
-The `demo/` folder is a complete Space: `app.py`, `requirements.txt`, `README.md` (its header configures the Space)
-and `data/`. It runs on the free CPU tier and needs no secrets.
+The live demo is a **static** Space: `space/index.html` draws the charts in the browser (Chart.js) from
+`space/data/decisions.csv` and `space/data/sensitivity.csv`. Static Spaces are free. Hugging Face now requires a PRO
+subscription to host Gradio apps on CPU, so the Gradio version in `demo/` is for running locally only.
 
-## 1. Regenerate the demo data (only if results changed)
+Live: https://huggingface.co/spaces/iris-htet/retailstock-dfl
 
-```bash
-python -m src.export_demo
-```
-
-## 2. Try it locally
+## Update it after results change
 
 ```bash
-pip install -r demo/requirements.txt
-python demo/app.py
+python -m src.export_demo          # rewrites demo/data/ and space/data/
+hf auth login                      # once per machine, with a write token from huggingface.co/settings/tokens
+hf upload iris-htet/retailstock-dfl space . --repo-type=space
 ```
 
-Open http://localhost:7860.
-
-## 3. Create the Space
-
-1. Sign in at huggingface.co and go to **New Space** (huggingface.co/new-space).
-2. Space name: `retailstock-dfl` (any name works). License: MIT.
-3. SDK: **Gradio**. Hardware: **CPU basic (free)**. Visibility: **Public**.
-4. Click **Create Space**.
-
-## 4. Upload the files
-
-**Option A, in the browser (simplest):** on the new Space, open **Files**, choose **Add file → Upload files**, and
-drag in the *contents* of `demo/`: `app.py`, `requirements.txt`, `README.md` and the `data` folder. Commit. Replace
-the README Hugging Face created with this one.
-
-**Option B, from the terminal:** create a write token at huggingface.co/settings/tokens, then:
+## Try it locally
 
 ```bash
-pip install -U huggingface_hub
-hf auth login
-hf upload <your-username>/retailstock-dfl demo . --repo-type=space
+cd space && python -m http.server 8000     # then open http://localhost:8000
 ```
 
-The build takes a minute or two. The Space's **Logs** tab shows errors if it fails.
-
-## 5. Link it
-
-Put the Space URL in the repo README (badge plus a link above the results table), and in the GitHub repo's
-"About" website field.
+The page has to be served over HTTP (not opened as a file), because it fetches the CSV files.
